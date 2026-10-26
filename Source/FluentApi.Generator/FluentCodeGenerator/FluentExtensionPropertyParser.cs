@@ -74,7 +74,8 @@ internal class FluentExtensionPropertyParser(TargetLibrary targetLibrary)
         IPropertySymbol property,
         List<IPropertySymbol> commandParameterProperties)
     {
-        if (property.Type.ToDisplayString().EndsWith(_commandSuffix))
+        // Name excludes the nullable annotation, which would otherwise be appended for e.g. ICommand?
+        if (property.Type.Name.EndsWith(_commandSuffix))
         {
             var commandParameterProperty = commandParameterProperties.Find(p => p.Name.StartsWith(property.Name));
             commandParameterProperties.Remove(commandParameterProperty);

@@ -22,9 +22,9 @@ internal record HasVariantImageTemplateModel(string ClassName) : IExtensionTempl
                 var hasVariantImages = target as IHasVariantImages;
                 if (hasVariantImages != null)
                 {
-                    hasVariantImages.SmallImageSource = imageProvider.GetImageSource(target.Key, BarImageSize.Small);
-                    hasVariantImages.MediumImageSource = imageProvider.GetImageSource(target.Key, BarImageSize.Medium);
-                    hasVariantImages.LargeImageSource = imageProvider.GetImageSource(target.Key, BarImageSize.Large);
+                    hasVariantImages.SmallImageSource = imageProvider.GetImageSource(target.Key!, BarImageSize.Small);
+                    hasVariantImages.MediumImageSource = imageProvider.GetImageSource(target.Key!, BarImageSize.Medium);
+                    hasVariantImages.LargeImageSource = imageProvider.GetImageSource(target.Key!, BarImageSize.Large);
                 }
 
                 return target;

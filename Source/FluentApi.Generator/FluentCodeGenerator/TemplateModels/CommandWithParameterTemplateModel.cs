@@ -14,12 +14,18 @@ internal record CommandWithParameterTemplateModel : PropertyTemplateModel
         : base(classSymbol, property)
     {
         ParameterPropertyName = commandParameterProperty.Name;
+        ParameterPropertyType = commandParameterProperty.Type.ToString();
     }
 
     /// <summary>
     /// Property name of the command parameter that will be assigned in the extension method.
     /// </summary>
     public string? ParameterPropertyName { get; init; }
+
+    /// <summary>
+    /// Type of the command parameter property, including nullable annotation when available.
+    /// </summary>
+    public string ParameterPropertyType { get; init; }
 
     /// <inheritdoc />
     public override string Render() => $$"""
@@ -28,7 +34,7 @@ internal record CommandWithParameterTemplateModel : PropertyTemplateModel
             /// <param name="{{ParameterName}}">The value to assign to the property.</param>
             /// <param name="commandParameter">The optional command parameter for the ICommand.</param>
             /// <returns>The incoming <paramref name="target" /> to chain calls.</returns>
-            public static {{ClassName}} With{{PropertyName}}(this {{ClassName}} target, {{PropertyType}} {{ParameterName}}, object commandParameter = null)
+            public static {{ClassName}} With{{PropertyName}}(this {{ClassName}} target, {{PropertyType}} {{ParameterName}}, {{ParameterPropertyType}} commandParameter = null)
             {
                 target.{{PropertyName}} = {{ParameterName}};
                 target.{{ParameterPropertyName}} = commandParameter;

@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 
 namespace Bars.Mvvm.FluentApi.Generator;
 
@@ -17,7 +18,9 @@ public class FluentExtensionSourceGenerator : IIncrementalGenerator
 {
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
-        var externalTypeProvider = context.GetActiproAssemblyReferences()
+        // All references are collected, not only the Actipro ones, so the types used by the Actipro
+        // assemblies (System.Nullable<T>, WPF types, base classes, etc.) can be resolved.
+        var externalTypeProvider = context.GetMetadataReferencesProvider()
             .Collect()
             .WithTrackingName("ExternalTypeProvider");
         context.RegisterSourceOutput(externalTypeProvider, GenerateFromReferences);
@@ -25,7 +28,18 @@ public class FluentExtensionSourceGenerator : IIncrementalGenerator
 
     private static void GenerateFromReferences(SourceProductionContext ctx, ImmutableArray<MetadataReference> references)
     {
-        foreach (var reference in references)
+        var actiproReferences = references.Where(reference => reference.IsActiproAssembly()).ToList();
+        if (actiproReferences.Count == 0)
+        {
+            return;
+        }
+
+        var compilation = CSharpCompilation.Create(
+            assemblyName: "TempAssembly",
+            syntaxTrees: [],
+            references: references);
+
+        foreach (var reference in actiproReferences)
         {
             if (ctx.CancellationToken.IsCancellationRequested)
             {
@@ -35,7 +49,7 @@ public class FluentExtensionSourceGenerator : IIncrementalGenerator
             try
             {
 
-                var types = reference.GetAllTypesFromReference()
+                var types = reference.GetAllTypesFromReference(compilation)
                     .OfType<INamedTypeSymbol>()
                     .Where(cls => cls != null
                                   && cls.IsPublicNonAbstractNonGeneric()

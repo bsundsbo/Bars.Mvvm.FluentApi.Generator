@@ -6,7 +6,7 @@
     /// <param name="unmatchedTextCommand">The command to execute for the <see cref="BarComboBoxViewModel.UnmatchedTextCommand"/>.</param>
     /// <param name="isUnmatchedTextAllowed">The value for <see cref="BarComboBoxViewModel.IsUnmatchedTextAllowed"/>.</param>
     /// <returns></returns>
-    public static BarComboBoxViewModel WithUnmatchedTextCommand(this BarComboBoxViewModel target, System.Windows.Input.ICommand unmatchedTextCommand, bool isUnmatchedTextAllowed)
+    public static BarComboBoxViewModel WithUnmatchedTextCommand(this BarComboBoxViewModel target, System.Windows.Input.ICommand? unmatchedTextCommand, bool isUnmatchedTextAllowed)
     {
         target.UnmatchedTextCommand = unmatchedTextCommand;
         target.IsUnmatchedTextAllowed = isUnmatchedTextAllowed;

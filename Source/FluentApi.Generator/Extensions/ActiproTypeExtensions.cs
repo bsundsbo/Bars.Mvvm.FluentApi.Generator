@@ -1,4 +1,5 @@
-﻿using Microsoft.CodeAnalysis;
+﻿using System.Linq;
+using Microsoft.CodeAnalysis;
 
 namespace Bars.Mvvm.FluentApi.Generator.Extensions;
 
@@ -67,6 +68,27 @@ public static class ActiproTypeExtensions
             }
 
             baseType = baseType.BaseType;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Get a value indicating whether the type or any of its base types was compiled with nullable reference type annotations.
+    /// Older Actipro versions are nullable oblivious, meaning reference types have no annotation at all.
+    /// </summary>
+    /// <param name="type">The type to analyze.</param>
+    /// <returns><c>true</c> if any reference type property is annotated; <c>false</c> otherwise.</returns>
+    public static bool HasNullableAnnotations(this INamedTypeSymbol? type)
+    {
+        for (var currentType = type; currentType is not null; currentType = currentType.BaseType)
+        {
+            if (currentType.GetMembers()
+                .OfType<IPropertySymbol>()
+                .Any(p => p.Type.IsReferenceType && p.Type.NullableAnnotation != NullableAnnotation.None))
+            {
+                return true;
+            }
         }
 
         return false;

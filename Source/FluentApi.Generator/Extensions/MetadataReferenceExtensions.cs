@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
 
 // ReSharper disable once CheckNamespace
 namespace Bars.Mvvm.FluentApi.Generator.Extensions;
@@ -30,15 +29,21 @@ public static class MetadataReferenceExtensions
     /// Attempts to extract all top-level named types from a metadata reference.
     /// </summary>
     /// <param name="metadataReference">The reference to analyze.</param>
+    /// <param name="compilation">Compilation containing <paramref name="metadataReference"/> and its dependencies.</param>
     /// <returns>List of named symbols from the reference.</returns>
-    public static ImmutableArray<INamedTypeSymbol> GetAllTypesFromReference(this MetadataReference metadataReference)
+    public static ImmutableArray<INamedTypeSymbol> GetAllTypesFromReference(this MetadataReference metadataReference, Compilation compilation)
     {
-        if (metadataReference is not PortableExecutableReference)
+        if (metadataReference is not PortableExecutableReference
+            || compilation.GetAssemblyOrModuleSymbol(metadataReference) is not IAssemblySymbol assemblySymbol)
         {
             return ImmutableArray<INamedTypeSymbol>.Empty;
         }
 
-        return GetAllTypesFromMetadataImageReference(metadataReference);
+        var types = GetAllTypesFromNamespace(assemblySymbol.GlobalNamespace);
+        return types.Where(t => t.IsPublicNonAbstractNonGeneric())
+
+            // ReSharper disable once UseCollectionExpression
+            .ToImmutableArray();
     }
 
     /// <summary>
@@ -60,25 +65,6 @@ public static class MetadataReferenceExtensions
                     .Select(m => new ModuleInfo(m.Name, m.GetMetadataReader().GetAssemblyDefinition().Version)),
             _ => [],
         };
-    }
-
-    private static ImmutableArray<INamedTypeSymbol> GetAllTypesFromMetadataImageReference(MetadataReference metadataReference)
-    {
-        var compilation = CSharpCompilation.Create(
-            assemblyName: "TempAssembly",
-            syntaxTrees: [],
-            references: [metadataReference]);
-
-        if (compilation.GetAssemblyOrModuleSymbol(metadataReference) is not IAssemblySymbol assemblySymbol)
-        {
-            return ImmutableArray<INamedTypeSymbol>.Empty;
-        }
-
-        var types = GetAllTypesFromNamespace(assemblySymbol.GlobalNamespace);
-        return types.Where(t => t.IsPublicNonAbstractNonGeneric())
-
-            // ReSharper disable once UseCollectionExpression
-            .ToImmutableArray();
     }
 
     private static IEnumerable<INamedTypeSymbol> GetAllTypesFromNamespace(INamespaceSymbol ns)
