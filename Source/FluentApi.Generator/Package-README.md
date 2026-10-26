@@ -19,6 +19,7 @@ Release Notes:
 
 * 0.3.3
   * Added nullability annotation support as of Actipro 26.1.
+  * Got rid of Scriban dependency
 
 * 0.3.2
   * Added extension methods for `RibbonViewModel.WithFirstTabSelected` and `RibbonViewModel.WithLastTabSelected`.
