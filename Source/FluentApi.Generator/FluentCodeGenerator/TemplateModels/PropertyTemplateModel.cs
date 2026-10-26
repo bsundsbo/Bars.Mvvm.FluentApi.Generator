@@ -48,6 +48,19 @@ internal record PropertyTemplateModel : IExtensionPropertyTemplateModel
     /// </summary>
     public string PropertyName { get; }
 
+    /// <inheritdoc />
+    public virtual string Render() => $$"""
+            /// <inheritdoc cref="{{ClassName}}.{{PropertyName}}"/>
+            /// <param name="target">The instance to manipulate</param>
+            /// <param name="{{ParameterName}}">The value to assign to the property.</param>
+            /// <returns>The incoming <paramref name="target" /> to chain calls.</returns>
+            public static {{ClassName}} With{{PropertyName}}(this {{ClassName}} target, {{PropertyType}} {{ParameterName}})
+            {
+                target.{{PropertyName}} = {{ParameterName}};
+                return target;
+            }
+        """;
+
     public override string ToString()
     {
         return $"{nameof(NamespaceName)}: {NamespaceName}, {nameof(ClassName)}: {ClassName}, {nameof(ParameterName)}: {ParameterName}, {nameof(PropertyType)}: {PropertyType}, {nameof(PropertyName)}: {PropertyName}, {nameof(IsObsolete)}: {IsObsolete}";

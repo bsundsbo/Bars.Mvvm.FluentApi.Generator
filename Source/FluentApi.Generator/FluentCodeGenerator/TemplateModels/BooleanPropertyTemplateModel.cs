@@ -13,4 +13,17 @@ internal record BooleanPropertyTemplateModel : PropertyTemplateModel
         : base(classSymbol, propertySymbol)
     {
     }
+
+    /// <inheritdoc />
+    public override string Render() => $$"""
+            /// <inheritdoc cref="{{ClassName}}.{{PropertyName}}"/>
+            /// <param name="target">The instance to manipulate</param>
+            /// <param name="{{ParameterName}}">The value to assign to the property.</param>
+            /// <returns>The incoming <paramref name="target" /> to chain calls.</returns>
+            public static {{ClassName}} With{{PropertyName}}(this {{ClassName}} target, bool {{ParameterName}} = true)
+            {
+                target.{{PropertyName}} = {{ParameterName}};
+                return target;
+            }
+        """;
 }

@@ -1,6 +1,5 @@
 ﻿using Bars.Mvvm.FluentApi.Generator.Extensions.Models;
 using System.Collections.Generic;
-using System.Reflection;
 using System.Text;
 using System.Threading;
 using Microsoft.CodeAnalysis;
@@ -20,7 +19,6 @@ namespace Bars.Mvvm.FluentApi.Generator.Extensions;
 internal class FluentExtensionCodeGenerator(FluentExtensionPropertyParser parser)
 {
     private static int _counter;
-    private readonly TemplateMapper _templateMapper = new();
 
     private readonly Dictionary<TargetLibrary, Dictionary<string, string>> _convenienceExtensionMethodTemplates = new()
     {
@@ -84,19 +82,13 @@ internal class FluentExtensionCodeGenerator(FluentExtensionPropertyParser parser
     {
         foreach (var propertyModel in propertyTemplateModels)
         {
-            var template = _templateMapper.GetTemplate(propertyModel);
-            if (template == null)
-            {
-                continue;
-            }
-
             if (propertyModel is IExtensionPropertyTemplateModel propertyTemplate && propertyTemplate.IsObsolete)
             {
                 sourceBuilder.AppendLineWithIndent(1, $"[Obsolete(\"{propertyTemplate.PropertyName} is obsolete. See reason and workaround on the property itself.\")]");
             }
 
-            var output = template.Render(propertyModel, MemberRenamer);
-            sourceBuilder.AppendLine(output);
+            sourceBuilder.AppendLine(propertyModel.Render());
+            sourceBuilder.AppendLine();
         }
 
         // Append custom extensions if any
@@ -118,6 +110,4 @@ internal class FluentExtensionCodeGenerator(FluentExtensionPropertyParser parser
 
         sourceBuilder.AppendLine(customTemplates);
     }
-
-    private static string MemberRenamer(MemberInfo member) => member.Name;
 }

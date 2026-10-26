@@ -40,30 +40,12 @@
         <EmbeddedResource Include="FluentCodeGenerator\CustomExtensions\Wpf\BarComboBoxViewModel.fg-cs" />
         <EmbeddedResource Include="FluentCodeGenerator\CustomExtensions\Wpf\RibbonBackstageViewModel.fg-cs" />
         <EmbeddedResource Include="FluentCodeGenerator\CustomExtensions\Wpf\RibbonViewModel.fg-cs" />
-        <EmbeddedResource Include="FluentCodeGenerator\Templates\DefaultProperty.fg-cs"/>
-        <EmbeddedResource Include="FluentCodeGenerator\Templates\CommandWithParameter.fg-cs"/>
-        <EmbeddedResource Include="FluentCodeGenerator\Templates\GetOnlyObservableCollection.fg-cs"/>
-        <EmbeddedResource Include="FluentCodeGenerator\Templates\BooleanProperty.fg-cs"/>
-        <EmbeddedResource Include="FluentCodeGenerator\Templates\HasVariantImages.fg-cs"/>
     </ItemGroup>
 
     <ItemGroup>
         <PackageReference Include="JetBrains.Annotations" PrivateAssets="all"/>
         <PackageReference Include="Microsoft.CodeAnalysis.Common" PrivateAssets="all"/>
-<!--        <PackageReference Include="Microsoft.CSharp" PrivateAssets="all"/>-->
-        <PackageReference Include="System.Text.Json" PrivateAssets="all" />
         <PackageReference Include="Microsoft.CodeAnalysis.CSharp" PrivateAssets="all"/>
         <PackageReference Include="Microsoft.CodeAnalysis.Analyzers" PrivateAssets="all"/>
-    </ItemGroup>
-
-    <PropertyGroup>
-        <PackageScribanIncludeSource>true</PackageScribanIncludeSource>
-        <DefineConstants>SCRIBAN_NO_ASYNC</DefineConstants>
-    </PropertyGroup>
-    <ItemGroup>
-        <PackageReference Include="Scriban" IncludeAssets="Build"  PrivateAssets="all"/>
-    </ItemGroup>
-    <ItemGroup>
-      <Folder Include="Common\" />
     </ItemGroup>
 </Project>
