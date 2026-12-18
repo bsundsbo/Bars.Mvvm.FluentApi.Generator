@@ -756,6 +756,53 @@ public class FluentExtensionSourceGeneratorShould
             .Should().OnlyContain(output => output.Reason == IncrementalStepRunReason.Cached || output.Reason == IncrementalStepRunReason.Unchanged);
     }
 
+    /// <summary>
+    /// In the IDE, a referenced project is a compilation reference that changes as the project is edited. It can't be
+    /// a dependency of the Actipro assembly, so a change to it must not regenerate.
+    /// </summary>
+    [Fact]
+    public async Task Reuse_Cached_Output_When_Project_Reference_Changes()
+    {
+        const string viewModels = """
+            namespace ActiproSoftware.Windows.Controls.Bars.Mvvm
+            {
+                public class TestViewModel : ActiproSoftware.ObservableObjectBase
+                {
+                    public string? Label { get; set; }
+                }
+            }
+            """;
+
+        var references = await FakeActiproAssembly.ReferenceAssemblies.ResolveAsync(LanguageNames.CSharp, CancellationToken.None);
+        var options = new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary);
+        MetadataReference CreateProjectReference(string source) => CSharpCompilation
+            .Create("OtherProject", [CSharpSyntaxTree.ParseText(source)], references, options)
+            .ToMetadataReference();
+
+        var projectReference = CreateProjectReference("namespace Other; public class A { }");
+        var compilation = CSharpCompilation.Create(
+            "Test",
+            [CSharpSyntaxTree.ParseText("namespace Test; internal class A { }")],
+            references.Add(await FakeActiproAssembly.CreateAsync(viewModels)).Add(projectReference),
+            options);
+
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(
+            [new FluentExtensionSourceGenerator().AsSourceGenerator()],
+            driverOptions: new GeneratorDriverOptions(IncrementalGeneratorOutputKind.None, trackIncrementalGeneratorSteps: true));
+
+        driver = driver.RunGenerators(compilation);
+        driver.GetRunResult().GeneratedTrees.Should().ContainSingle();
+
+        var modified = compilation.ReplaceReference(projectReference, CreateProjectReference("namespace Other; public class B { }"));
+        driver = driver.RunGenerators(modified);
+
+        var result = driver.GetRunResult().Results.Single();
+        result.GeneratedSources.Should().ContainSingle();
+        result.TrackedSteps["ExternalTypeProvider"]
+            .SelectMany(step => step.Outputs)
+            .Should().OnlyContain(output => output.Reason == IncrementalStepRunReason.Cached || output.Reason == IncrementalStepRunReason.Unchanged);
+    }
+
     private static (Type SourceGeneratorType, string FileName, SourceText Content) Generated(string className, string expected)
     {
         return (typeof(FluentExtensionSourceGenerator), $"{className}.FluentExtensions.g.cs", SourceText.From(expected.ReplaceLineEndings(_crlf), Encoding.UTF8));

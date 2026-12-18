@@ -17,18 +17,33 @@ public class FluentExtensionSourceGenerator : IIncrementalGenerator
 {
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
-        // All references are collected, not only the Actipro ones, so the types used by the Actipro
-        // assemblies (System.Nullable<T>, WPF types, base classes, etc.) can be resolved.
-        var externalTypeProvider = context.GetMetadataReferencesProvider()
+        var references = context.GetMetadataReferencesProvider();
+
+        // Each reference is filtered on its own, so the filters only run for references that changed
+        var actiproReferences = references
+            .Where(static reference => reference.IsActiproAssembly())
             .Collect()
+            .WithTrackingName("ActiproReferences");
+
+        // The Actipro assembly depends on other assemblies, so the types it uses (System.Nullable<T>, WPF types,
+        // base classes, etc.) can only be resolved together with them. Only assembly files are kept, as project
+        // references can't be dependencies of the Actipro assembly, and change whenever a referenced project is edited.
+        var assemblyReferences = references
+            .Where(static reference => reference is PortableExecutableReference)
+            .Collect()
+            .WithTrackingName("AssemblyReferences");
+
+        var externalTypeProvider = actiproReferences
+            .Combine(assemblyReferences)
             .WithTrackingName("ExternalTypeProvider");
-        context.RegisterSourceOutput(externalTypeProvider, GenerateFromReferences);
+        context.RegisterSourceOutput(externalTypeProvider, static (ctx, input) => GenerateFromReferences(ctx, input.Left, input.Right));
     }
 
-    private static void GenerateFromReferences(SourceProductionContext ctx, ImmutableArray<MetadataReference> references)
+    private static void GenerateFromReferences(SourceProductionContext ctx,
+        ImmutableArray<MetadataReference> actiproReferences,
+        ImmutableArray<MetadataReference> assemblyReferences)
     {
-        var actiproReferences = references.Where(reference => reference.IsActiproAssembly()).ToList();
-        if (actiproReferences.Count == 0)
+        if (actiproReferences.IsEmpty)
         {
             return;
         }
@@ -36,7 +51,7 @@ public class FluentExtensionSourceGenerator : IIncrementalGenerator
         var compilation = CSharpCompilation.Create(
             assemblyName: "TempAssembly",
             syntaxTrees: [],
-            references: references);
+            references: assemblyReferences);
 
         foreach (var reference in actiproReferences)
         {
