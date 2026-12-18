@@ -19,7 +19,7 @@ public class FluentExtensionPropertyParserShould
 
         // Arrange
         var classSymbol = SymbolFactory.CreateClassSymbol(sourceCode, "MyClass");
-        var parser = new FluentExtensionPropertyParser(TargetLibrary.Wpf);
+        var parser = new FluentExtensionPropertyParser();
         var result = parser.GetPropertyTemplateModels(classSymbol!);
 
         // Assert
@@ -39,7 +39,7 @@ public class FluentExtensionPropertyParserShould
 
         // Arrange
         var classSymbol = SymbolFactory.CreateClassSymbol(sourceCode, "MyClass");
-        var parser = new FluentExtensionPropertyParser(TargetLibrary.Wpf);
+        var parser = new FluentExtensionPropertyParser();
         var result = parser.GetPropertyTemplateModels(classSymbol!);
 
         // Assert
@@ -61,7 +61,7 @@ public class FluentExtensionPropertyParserShould
 
         // Arrange
         var classSymbol = SymbolFactory.CreateClassSymbol(sourceCode, "MyClass");
-        var parser = new FluentExtensionPropertyParser(TargetLibrary.Wpf);
+        var parser = new FluentExtensionPropertyParser();
         var result = parser.GetPropertyTemplateModels(classSymbol!);
 
         // Assert
@@ -88,7 +88,7 @@ public class FluentExtensionPropertyParserShould
 
         // Arrange
         var classSymbol = SymbolFactory.CreateClassSymbol(sourceCode, "MyClass");
-        var parser = new FluentExtensionPropertyParser(TargetLibrary.Wpf);
+        var parser = new FluentExtensionPropertyParser();
         var result = parser.GetPropertyTemplateModels(classSymbol!);
 
         // Assert
@@ -108,7 +108,7 @@ public class FluentExtensionPropertyParserShould
 
         // Arrange
         var classSymbol = SymbolFactory.CreateClassSymbol(sourceCode, "MyClass");
-        var parser = new FluentExtensionPropertyParser(TargetLibrary.Wpf);
+        var parser = new FluentExtensionPropertyParser();
         var result = parser.GetPropertyTemplateModels(classSymbol!);
 
         // Assert
@@ -131,7 +131,7 @@ public class FluentExtensionPropertyParserShould
 
         // Arrange
         var classSymbol = SymbolFactory.CreateClassSymbol(sourceCode, "MyNamespace.MyClass");
-        var parser = new FluentExtensionPropertyParser(TargetLibrary.Wpf);
+        var parser = new FluentExtensionPropertyParser();
         var result = parser.GetPropertyTemplateModels(classSymbol!);
 
         // Assert
@@ -155,7 +155,7 @@ public class FluentExtensionPropertyParserShould
 
         // Arrange
         var classSymbol = SymbolFactory.CreateClassSymbol(sourceCode, "MyClass");
-        var parser = new FluentExtensionPropertyParser(TargetLibrary.Wpf);
+        var parser = new FluentExtensionPropertyParser();
         var result = parser.GetPropertyTemplateModels(classSymbol!);
 
         // Assert

@@ -9,9 +9,8 @@ namespace Bars.Mvvm.FluentApi.Generator.Extensions;
 /// <summary>
 /// Helper class for processing properties to generate code for.
 /// </summary>
-internal class FluentExtensionPropertyParser(TargetLibrary targetLibrary)
+internal class FluentExtensionPropertyParser
 {
-    public TargetLibrary TargetLibrary { get; } = targetLibrary;
     private const string _commandParameterSuffix = "CommandParameter";
     private const string _commandSuffix = "Command";
     private const string _observableCollectionTypeName = "ObservableCollection";
@@ -44,8 +43,7 @@ internal class FluentExtensionPropertyParser(TargetLibrary targetLibrary)
             }
         }
 
-        if (TargetLibrary == TargetLibrary.Wpf
-            && classSymbol.AllInterfaces.Any(i => i.Name == "IHasVariantImages"))
+        if (classSymbol.AllInterfaces.Any(i => i.Name == "IHasVariantImages"))
         {
             var model = new HasVariantImageTemplateModel(classSymbol.Name);
             propertyModels.Add(model);

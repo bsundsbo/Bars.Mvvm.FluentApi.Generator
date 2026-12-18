@@ -20,17 +20,12 @@ internal class FluentExtensionCodeGenerator(FluentExtensionPropertyParser parser
 {
     private static int _counter;
 
-    private readonly Dictionary<TargetLibrary, Dictionary<string, string>> _convenienceExtensionMethodTemplates = new()
+    // Holds manually defined extension methods for specific ViewModels
+    private readonly Dictionary<string, string> _convenienceExtensionMethodTemplates = new()
     {
-        // Holds manually defined extension methods for specific ViewModels
-        {
-            TargetLibrary.Wpf, new Dictionary<string, string>
-            {
-                { "BarComboBoxViewModel", EmbeddedResource.GetContent("CustomExtensions/Wpf/BarComboBoxViewModel.fg-cs") },
-                { "RibbonViewModel", EmbeddedResource.GetContent("CustomExtensions/Wpf/RibbonViewModel.fg-cs") },
-                { "RibbonBackstageViewModel", EmbeddedResource.GetContent("CustomExtensions/Wpf/RibbonBackstageViewModel.fg-cs") },
-            }
-        }
+        { "BarComboBoxViewModel", EmbeddedResource.GetContent("CustomExtensions/Wpf/BarComboBoxViewModel.fg-cs") },
+        { "RibbonViewModel", EmbeddedResource.GetContent("CustomExtensions/Wpf/RibbonViewModel.fg-cs") },
+        { "RibbonBackstageViewModel", EmbeddedResource.GetContent("CustomExtensions/Wpf/RibbonBackstageViewModel.fg-cs") },
     };
 
     public string Generate(INamedTypeSymbol classSymbol)
@@ -65,20 +60,11 @@ internal class FluentExtensionCodeGenerator(FluentExtensionPropertyParser parser
         return sourceBuilder.ToString();
     }
 
-    private void GenerateUsings(StringBuilder sourceBuilder)
+    private static void GenerateUsings(StringBuilder sourceBuilder)
     {
-        if (parser.TargetLibrary == TargetLibrary.Avalonia)
-        {
-            sourceBuilder.AppendLine("using Avalonia.Controls.Templates;");
-            sourceBuilder.AppendLine("using Avalonia.Input;");
-            sourceBuilder.AppendLine("using Avalonia.Styling;");
-        }
-        else
-        {
-            sourceBuilder.AppendLine("using System;");
-            sourceBuilder.AppendLine("using System.Collections.Generic;");
-            sourceBuilder.AppendLine("using System.Windows.Input;");
-        }
+        sourceBuilder.AppendLine("using System;");
+        sourceBuilder.AppendLine("using System.Collections.Generic;");
+        sourceBuilder.AppendLine("using System.Windows.Input;");
     }
 
     private void GenerateExtensionMethods(List<IExtensionTemplateModel> propertyTemplateModels, StringBuilder sourceBuilder, string className)
@@ -101,12 +87,7 @@ internal class FluentExtensionCodeGenerator(FluentExtensionPropertyParser parser
     private void AppendCustomExtensions(string className, StringBuilder sourceBuilder)
     {
         // Custom templates for specific generated types
-        if (!_convenienceExtensionMethodTemplates.TryGetValue(parser.TargetLibrary, out var customTemplateDictionary))
-        {
-            return;
-        }
-
-        if (!customTemplateDictionary.TryGetValue(className, out string customTemplates))
+        if (!_convenienceExtensionMethodTemplates.TryGetValue(className, out string customTemplates))
         {
             return;
         }

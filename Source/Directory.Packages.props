@@ -2,7 +2,6 @@
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <ActiproWpfVersion>26.1.0</ActiproWpfVersion>
-    <ActiprAvaloniaVersion>25.1.0</ActiprAvaloniaVersion>
   </PropertyGroup>
   <!-- Analyzers -->
   <ItemGroup>
@@ -16,7 +15,6 @@
     <PackageVersion Include="ActiproSoftware.Controls.WPF.Bars" Version="$(ActiproWpfVersion)" />
     <PackageVersion Include="ActiproSoftware.Controls.WPF.Bars.Mvvm" Version="$(ActiproWpfVersion)" />
     <PackageVersion Include="ActiproSoftware.Controls.WPF.Shared" Version="$(ActiproWpfVersion)" />
-    <PackageVersion Include="ActiproSoftware.Controls.Avalonia.Bars.Mvvm" Version="$(ActiprAvaloniaVersion)" />
   </ItemGroup>
 
   <!-- Other references -->

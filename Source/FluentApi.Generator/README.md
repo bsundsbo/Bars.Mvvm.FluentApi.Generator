@@ -147,8 +147,3 @@ viewModels.Register(BarControlKeys.AlignCenter, key
 
 
 The Fluent API is available as a incremental Source Generator to reduce the need to upgrade to a new package every time Actipro adds new properties to their ViewModels and then having to wait for a new version of the Fluid API NuGet package to get full support.
-
-## Avalonia support
-Avalonia support is partially implemented, though not tested. Since I work with WPF, I want to extend to support what I need for that, and can later extend to support Avalonia if there is any demand for it.
-
-Please let me know by creating an issue or a discussion in the project.

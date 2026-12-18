@@ -12,7 +12,6 @@ namespace Bars.Mvvm.FluentApi.Generator.Extensions;
 public static class MetadataReferenceExtensions
 {
     private const string _actiproMvvmWpfAssembly = "ActiproSoftware.Bars.Mvvm.Wpf.dll";
-    private const string _actiproMvvmAvaloniaAssembly = "ActiproSoftware.Avalonia.Bars.Mvvm.dll";
 
     /// <summary>
     /// Check if the assembly is an Actipro assembly.
@@ -21,8 +20,8 @@ public static class MetadataReferenceExtensions
     /// <returns><c>true</c> if the assembly should be included; <c>false</c> otherwise.</returns>
     public static bool IsActiproAssembly(this MetadataReference reference)
     {
-        // We are currently filtering WPF and Avalonia assemblies
-        return reference.GetModules().Any(m => m.Name is _actiproMvvmWpfAssembly or _actiproMvvmAvaloniaAssembly);
+        // Only the Actipro WPF Bars MVVM assembly is supported
+        return reference.GetModules().Any(m => m.Name == _actiproMvvmWpfAssembly);
     }
 
     /// <summary>

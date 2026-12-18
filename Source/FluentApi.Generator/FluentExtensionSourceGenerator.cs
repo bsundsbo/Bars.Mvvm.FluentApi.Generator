@@ -9,9 +9,8 @@ using Microsoft.CodeAnalysis.CSharp;
 namespace Bars.Mvvm.FluentApi.Generator;
 
 /// <summary>
-/// Code generator for generating Fluent API extensions for Actipro MVVM classes. These extensions provide easy chaining to set properties,
+/// Code generator for generating Fluent API extensions for Actipro WPF Bars MVVM classes. These extensions provide easy chaining to set properties,
 /// but will be extended to support more complex scenarios for convenience methods and reduce other boilerplate code in MVVM applications.
-/// The generator will support both WPF and Avalonia platforms, generating appropriate code based on the type of classes found in the referenced assemblies.
 /// </summary>
 [Generator(LanguageNames.CSharp)]
 public class FluentExtensionSourceGenerator : IIncrementalGenerator
@@ -56,9 +55,7 @@ public class FluentExtensionSourceGenerator : IIncrementalGenerator
                                   && cls.IsMvvmNamespace()
                                   && cls.DerivesFromObservableObjectBase())
                     .ToList();
-                var generatedFor = types.FirstOrDefault(m => m.ContainingNamespace.ToDisplayString() == ActiproTypeExtensions.AvaloniaNamespace) != null
-                    ? TargetLibrary.Avalonia : TargetLibrary.Wpf;
-                GenerateForClasses(ctx, types, generatedFor);
+                GenerateForClasses(ctx, types);
             }
             catch (Exception e)
             {
@@ -77,14 +74,14 @@ public class FluentExtensionSourceGenerator : IIncrementalGenerator
         }
     }
 
-    private static void GenerateForClasses(SourceProductionContext context, IList<INamedTypeSymbol> classes, TargetLibrary generatedFor)
+    private static void GenerateForClasses(SourceProductionContext context, IList<INamedTypeSymbol> classes)
     {
         if(classes.Count == 0)
         {
             return;
         }
 
-        var parser = new FluentExtensionPropertyParser(generatedFor);
+        var parser = new FluentExtensionPropertyParser();
         var generator = new FluentExtensionCodeGenerator(parser);
         foreach (var classSymbol in classes)
         {
@@ -117,10 +114,4 @@ public class FluentExtensionSourceGenerator : IIncrementalGenerator
             }
         }
     }
-}
-
-public enum TargetLibrary
-{
-    Avalonia,
-    Wpf
 }
