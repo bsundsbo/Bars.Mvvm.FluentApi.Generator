@@ -23,6 +23,7 @@
   <ItemGroup>
     <PackageVersion Include="Nuke.Common" Version="9.0.4" />
     <PackageVersion Include="MahApps.Metro.IconPacks.Material" Version="5.1.0" />
+    <PackageVersion Include="Microsoft.Extensions.Configuration.UserSecrets" Version="9.0.5" />
   </ItemGroup>
 
   <!-- Code generation references -->
