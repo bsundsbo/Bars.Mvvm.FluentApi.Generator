@@ -1,0 +1,43 @@
+name: Build
+
+# Builds, tests and packs on every push and pull request. Nothing is published from here:
+# publishing to nuget.org is done by release.yml when a version tag is pushed.
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+      - release/**
+      - features/**
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # Nerdbank.GitVersioning needs the full history to compute the version
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Build, test and pack
+        shell: pwsh
+        run: ./build.ps1 -Configuration Release -KeepNuGetCache
+
+      - name: Upload package
+        uses: actions/upload-artifact@v7
+        with:
+          name: packages
+          path: output/*.nupkg
+          if-no-files-found: error

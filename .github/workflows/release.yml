@@ -1,0 +1,78 @@
+name: Release
+
+# Publishes Bars.Mvvm.FluentApi.Generator to nuget.org when a version tag (v<major>.<minor>.<patch>)
+# is pushed. Publishing uses NuGet trusted publishing: no API key is stored in the repository.
+# The nuget.org trusted publishing policy must name this file (release.yml) and the "Release" environment.
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # Nerdbank.GitVersioning needs the full history to compute the version
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Build, test and pack
+        shell: pwsh
+        run: ./build.ps1 -Configuration Release -KeepNuGetCache
+
+      - name: Check that the package version matches the tag
+        shell: pwsh
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          $expected = "Bars.Mvvm.FluentApi.Generator.$($env:TAG.Substring(1)).nupkg"
+          $packages = @(Get-ChildItem output -Filter '*.nupkg' | ForEach-Object Name)
+          if ($packages -notcontains $expected) {
+            throw "Tag $env:TAG expects $expected, but the build produced: $($packages -join ', '). Tag the commit with the version from 'nbgv get-version -v SimpleVersion'."
+          }
+
+      - name: Upload package
+        uses: actions/upload-artifact@v7
+        with:
+          name: packages
+          path: output/*.nupkg
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: Release
+    permissions:
+      id-token: write # lets NuGet/login request a GitHub OIDC token
+
+    steps:
+      - name: Download package
+        uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: packages
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '11.x'
+
+      - name: Get a short-lived nuget.org API key
+        id: login
+        uses: NuGet/login@v1
+        with:
+          user: ${{ secrets.NUGET_USER }} # nuget.org profile name, not the email address
+
+      - name: Push to nuget.org
+        run: dotnet nuget push "packages/*.nupkg" --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json --skip-duplicate
