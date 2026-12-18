@@ -39,7 +39,7 @@ jobs:
           $expected = "Bars.Mvvm.FluentApi.Generator.$($env:TAG.Substring(1)).nupkg"
           $packages = @(Get-ChildItem output -Filter '*.nupkg' | ForEach-Object Name)
           if ($packages -notcontains $expected) {
-            throw "Tag $env:TAG expects $expected, but the build produced: $($packages -join ', '). Tag the commit with the version from 'nbgv get-version -v SimpleVersion'."
+            throw "Tag $env:TAG expects $expected, but the build produced: $($packages -join ', '). The tag must match the version in Version.json."
           }
 
       - name: Upload package

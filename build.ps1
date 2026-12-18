@@ -4,11 +4,10 @@
 
 .DESCRIPTION
     Restores and builds Source/Bars.Mvvm.FluentApi.sln, runs every test project, and packs the
-    generator into the output folder. Nerdbank.GitVersioning sets the package version: the patch
-    number is the git height, so every new commit gets a higher version. Builds from feature
-    branches get a -g<commit> prerelease suffix.
+    generator into the output folder. Nerdbank.GitVersioning sets the package version from
+    Version.json; builds from feature branches get a -g<commit> prerelease suffix.
 
-    Uncommitted changes do not change the version, so by default this script also removes that
+    Rebuilding gives the same version, so by default this script also removes that
     exact package version from the local NuGet global packages folder. A project that consumes the
     package then picks up the new build instead of a stale cached copy.
 
