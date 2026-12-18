@@ -62,8 +62,23 @@ internal record ObservableCollectionTemplateModel : PropertyTemplateModel
     /// </summary>
     public ITypeSymbol? TypeArgument { get; set; }
 
+    /// <summary>
+    /// Whether to render the method adding a single item. It is left out when the class has a property
+    /// with the singular name, as both would be named <c>With{Singular}</c>.
+    /// </summary>
+    public bool IncludeSingular { get; init; } = true;
+
+    /// <summary>
+    /// Name of the loop variable adding items, which must differ from the parameter name.
+    /// </summary>
+    private string LoopVariableName => ParameterName == "item" ? "itemToAdd" : "item";
+
     /// <inheritdoc />
-    public override string Render() => $$"""
+    public override string Render() => IncludeSingular
+        ? RenderPlural() + "\n\n" + RenderSingular()
+        : RenderPlural();
+
+    private string RenderPlural() => $$"""
             /// <inheritdoc cref="{{ClassName}}.{{PropertyName}}"/>
             /// <param name="target">The instance to manipulate</param>
             /// <param name="{{ParameterName.TrimStart('@')}}">The items to add to <see cref="{{ClassName}}.{{PropertyName}}" />.</param>
@@ -75,14 +90,16 @@ internal record ObservableCollectionTemplateModel : PropertyTemplateModel
                     throw new ArgumentNullException(nameof({{ParameterName}}));
                 }
 
-                foreach (var item in {{ParameterName}})
+                foreach (var {{LoopVariableName}} in {{ParameterName}})
                 {
-                    target.{{PropertyName}}.Add(item);
+                    target.{{PropertyName}}.Add({{LoopVariableName}});
                 }
 
                 return target;
             }
+        """;
 
+    private string RenderSingular() => $$"""
             /// <inheritdoc cref="{{ClassName}}.{{PropertyName}}"/>
             /// <param name="target">The instance to manipulate</param>
             /// <param name="{{ParameterNameSingular.TrimStart('@')}}">Add a single item to <see cref="{{ClassName}}.{{PropertyName}}" />.</param>

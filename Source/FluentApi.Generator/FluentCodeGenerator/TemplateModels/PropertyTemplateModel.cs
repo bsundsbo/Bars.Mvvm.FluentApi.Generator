@@ -63,13 +63,24 @@ internal record PropertyTemplateModel : IExtensionPropertyTemplateModel
         """;
 
     /// <summary>
-    /// Get <paramref name="name"/> in camel case as a valid parameter name, escaping C# keywords such as <c>class</c>.
+    /// Name of the extension method receiver in every template, which a parameter name must not repeat.
+    /// </summary>
+    private const string _targetParameterName = "target";
+
+    /// <summary>
+    /// Get <paramref name="name"/> in camel case as a valid parameter name, escaping C# keywords such as <c>class</c>,
+    /// and renaming names used by the templates themselves, such as <c>target</c>.
     /// </summary>
     /// <param name="name">The name to convert, typically a property name.</param>
     /// <returns>The parameter name.</returns>
     internal static string ToParameterName(string name)
     {
         var parameterName = char.ToLowerInvariant(name[0]) + name.Substring(1);
+        if (parameterName == _targetParameterName)
+        {
+            return parameterName + "Value";
+        }
+
         return SyntaxFacts.GetKeywordKind(parameterName) == SyntaxKind.None
             ? parameterName
             : "@" + parameterName;

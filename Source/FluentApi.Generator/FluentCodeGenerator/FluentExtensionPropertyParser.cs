@@ -43,6 +43,21 @@ internal class FluentExtensionPropertyParser
             }
         }
 
+        // A property with the singular name of a collection already gets a With{Singular} method,
+        // so the collection's method adding a single item would clash with it.
+        var assignedPropertyNames = new HashSet<string>(propertyModels
+            .OfType<PropertyTemplateModel>()
+            .Where(m => m is not ObservableCollectionTemplateModel)
+            .Select(m => m.PropertyName));
+        for (var i = 0; i < propertyModels.Count; i++)
+        {
+            if (propertyModels[i] is ObservableCollectionTemplateModel collectionModel
+                && assignedPropertyNames.Contains(collectionModel.PropertyNameSingular))
+            {
+                propertyModels[i] = collectionModel with { IncludeSingular = false };
+            }
+        }
+
         if (classSymbol.AllInterfaces.Any(i => i.Name == "IHasVariantImages"))
         {
             var model = new HasVariantImageTemplateModel(classSymbol.Name);

@@ -23,7 +23,7 @@ dotnet add package Bars.Mvvm.FluentApi.Generator
 
 add the following to your `.csproj` file within an `<ItemGroup></ItemGroup>` section where other references go:
 ```
-<PackageReference Include="Bars.Mvvm.FluentApi.Generator" Version="0.3.0">
+<PackageReference Include="Bars.Mvvm.FluentApi.Generator" Version="0.4.0">
     <PrivateAssets>all</PrivateAssets>
     <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
 </PackageReference>

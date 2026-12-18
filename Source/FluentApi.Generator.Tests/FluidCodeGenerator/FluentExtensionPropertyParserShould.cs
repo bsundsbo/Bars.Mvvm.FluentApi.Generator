@@ -299,6 +299,7 @@ public class FluentExtensionPropertyParserShould
     [InlineData("Matches", "Match", "match")]
     [InlineData("Images", "Image", "image")]
     [InlineData("Children", "Children", "item")]
+    [InlineData("Targets", "Target", "targetValue")]
     public void Create_Singular_Name_For_ObservableCollection(string propertyName, string expectedSingular, string expectedParameter)
     {
         var sourceCode = $$"""
@@ -316,5 +317,27 @@ public class FluentExtensionPropertyParserShould
         var model = result.Should().ContainSingle().Which.Should().BeOfType<ObservableCollectionTemplateModel>().Subject;
         model.PropertyNameSingular.Should().Be(expectedSingular);
         model.ParameterNameSingular.Should().Be(expectedParameter);
+    }
+
+    [Fact]
+    public void Leave_Out_Singular_Collection_Method_When_Property_Has_Singular_Name()
+    {
+        var sourceCode = """
+            using System.Collections.ObjectModel;
+            public class MyClass
+            {
+                public string Tab { get; set; }
+                public ObservableCollection<string> Tabs { get; } = new();
+                public ObservableCollection<string> Items { get; } = new();
+            }
+            """;
+        var classSymbol = SymbolFactory.CreateClassSymbol(sourceCode, "MyClass");
+        var parser = new FluentExtensionPropertyParser();
+
+        var result = parser.GetPropertyTemplateModels(classSymbol);
+
+        var collections = result.OfType<ObservableCollectionTemplateModel>().ToList();
+        collections.Should().ContainSingle(m => m.PropertyName == "Tabs").Which.IncludeSingular.Should().BeFalse();
+        collections.Should().ContainSingle(m => m.PropertyName == "Items").Which.IncludeSingular.Should().BeTrue();
     }
 }
