@@ -31,7 +31,7 @@ internal record CommandWithParameterTemplateModel : PropertyTemplateModel
     public override string Render() => $$"""
             /// <inheritdoc cref="{{ClassName}}.{{PropertyName}}"/>
             /// <param name="target">The instance to manipulate</param>
-            /// <param name="{{ParameterName}}">The value to assign to the property.</param>
+            /// <param name="{{ParameterName.TrimStart('@')}}">The value to assign to the property.</param>
             /// <param name="commandParameter">The optional command parameter for the ICommand.</param>
             /// <returns>The incoming <paramref name="target" /> to chain calls.</returns>
             public static {{ClassName}} With{{PropertyName}}(this {{ClassName}} target, {{PropertyType}} {{ParameterName}}, {{ParameterPropertyType}} commandParameter = null)

@@ -15,7 +15,7 @@
 
     <ItemGroup>
 <!--        <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Testing" />-->
-        <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Analyzer.Testing" />
+        <PackageReference Include="Microsoft.CodeAnalysis.CSharp.SourceGenerators.Testing" />
         <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" />
     </ItemGroup>
     <ItemGroup>

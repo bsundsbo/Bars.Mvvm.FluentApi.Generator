@@ -55,12 +55,17 @@ internal class FluentExtensionPropertyParser
     private static EquatableList<IPropertySymbol> GetPublicProperties(INamedTypeSymbol classSymbol)
     {
         var properties = new EquatableList<IPropertySymbol>();
+
+        // Types are walked from most derived to base, so a property that is overridden or hidden
+        // by a derived class is represented only by the most derived declaration.
+        var propertyNames = new HashSet<string>();
         var currentType = classSymbol;
         while (currentType != null)
         {
             properties.AddRange(currentType.GetMembers()
                 .OfType<IPropertySymbol>()
-                .Where(p => p.DeclaredAccessibility == Accessibility.Public && !p.IsStatic));
+                .Where(p => p is {DeclaredAccessibility: Accessibility.Public, IsStatic: false, IsIndexer: false}
+                            && propertyNames.Add(p.Name)));
 
             currentType = currentType.BaseType; // Move to the base type
         }
@@ -72,19 +77,26 @@ internal class FluentExtensionPropertyParser
         IPropertySymbol property,
         List<IPropertySymbol> commandParameterProperties)
     {
+        // The generated extension methods read and assign the property, so both accessors must be public
+        var isAssignable = property is
+        {
+            GetMethod.DeclaredAccessibility: Accessibility.Public,
+            SetMethod: {DeclaredAccessibility: Accessibility.Public, IsInitOnly: false},
+        };
+
         // Name excludes the nullable annotation, which would otherwise be appended for e.g. ICommand?
-        if (property.Type.Name.EndsWith(_commandSuffix))
+        if (isAssignable && property.Type.Name.EndsWith(_commandSuffix))
         {
             var commandParameterProperty = commandParameterProperties.Find(p => p.Name.StartsWith(property.Name));
             commandParameterProperties.Remove(commandParameterProperty);
-            if (commandParameterProperty != null)
+            if (commandParameterProperty?.SetMethod is {DeclaredAccessibility: Accessibility.Public, IsInitOnly: false})
             {
                 // Property is ICommand that has a corresponding CommandParameter property
                 return new CommandWithParameterTemplateModel(classSymbol, property, commandParameterProperty);
             }
         }
 
-        if (property is {GetMethod: not null, SetMethod: not null})
+        if (isAssignable)
         {
             return property.Type.SpecialType == SpecialType.System_Boolean
                    || property.Type.ToDisplayString() is "bool?" or "System.Nullable<bool>"
@@ -92,7 +104,9 @@ internal class FluentExtensionPropertyParser
                 : new PropertyTemplateModel(classSymbol, property);
         }
 
-        if (property.IsReadOnly && IsObservableCollection(property, out ITypeSymbol? elementType))
+        // Collections that can't be assigned get methods to add items instead
+        if (property.GetMethod is {DeclaredAccessibility: Accessibility.Public}
+            && IsObservableCollection(property, out ITypeSymbol? elementType))
         {
             return new ObservableCollectionTemplateModel(classSymbol, property, elementType);
         }
@@ -104,7 +118,7 @@ internal class FluentExtensionPropertyParser
     {
         var typeSymbol = propertySymbol?.Type as INamedTypeSymbol;
         if (typeSymbol?.Name == _observableCollectionTypeName
-            && (typeSymbol.ContainingNamespace.ToDisplayString() == _objectModelNamespaceName || typeSymbol.ContainingNamespace.ToDisplayString() == "<global namespace>"))
+            && typeSymbol.ContainingNamespace.ToDisplayString() == _objectModelNamespaceName)
         {
             typeArgument = typeSymbol.TypeArguments.First();
             return true;

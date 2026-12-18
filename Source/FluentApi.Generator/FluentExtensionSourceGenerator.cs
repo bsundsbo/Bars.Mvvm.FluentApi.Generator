@@ -51,6 +51,7 @@ public class FluentExtensionSourceGenerator : IIncrementalGenerator
                 var types = reference.GetAllTypesFromReference(compilation)
                     .OfType<INamedTypeSymbol>()
                     .Where(cls => cls != null
+                                  && cls.ContainingType is null
                                   && cls.IsPublicNonAbstractNonGeneric()
                                   && cls.IsMvvmNamespace()
                                   && cls.DerivesFromObservableObjectBase())
