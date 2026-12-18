@@ -7,7 +7,7 @@
     /// <param name="imageSource">The value to set for <see cref="RibbonFooterSimpleContentViewModel.ImageSource"/>.</param>
     /// <param name="kind">The kind of footer, as described in <see cref="RibbonFooterKind"/>.</param>
     /// <returns>The <see cref="RibbonViewModel"/> to continue chaining.</returns>
-    public static RibbonViewModel WithFooter(this RibbonViewModel target, string text, System.Windows.Media.ImageSource imageSource = null, RibbonFooterKind kind = RibbonFooterKind.Default)
+    public static RibbonViewModel WithFooter(this RibbonViewModel target, string text, System.Windows.Media.ImageSource? imageSource = null, RibbonFooterKind kind = RibbonFooterKind.Default)
     {
         var ribbonFooter = new RibbonFooterViewModel()
             .WithKind(kind)
@@ -46,7 +46,7 @@
         string title,
         string message,
         bool canClose = true,
-        System.Windows.Media.ImageSource iconSource = null,
+        System.Windows.Media.ImageSource? iconSource = null,
         ActiproSoftware.Windows.Controls.InfoBarSeverity severity = InfoBarSeverity.Information)
     {
         var ribbonFooter = new RibbonFooterViewModel()

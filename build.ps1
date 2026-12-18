@@ -1,74 +1,100 @@
+<#
+.SYNOPSIS
+    Builds, tests and packs Bars.Mvvm.FluentApi.Generator locally with plain dotnet commands.
+
+.DESCRIPTION
+    Restores and builds Source/Bars.Mvvm.FluentApi.sln, runs every test project, and packs the
+    generator into the output folder. Nerdbank.GitVersioning sets the package version from
+    Version.json; builds from feature branches get a -g<commit> prerelease suffix.
+
+    Rebuilding gives the same version, so by default this script also removes that
+    exact package version from the local NuGet global packages folder. A project that consumes the
+    package then picks up the new build instead of a stale cached copy.
+
+    Publishing to nuget.org is not done here; see .github/workflows/release.yml.
+
+.EXAMPLE
+    ./build.ps1
+    Release build, tests, and pack to ./output.
+
+.EXAMPLE
+    ./build.ps1 -Configuration Debug -SkipTests
+#>
 [CmdletBinding()]
-Param(
-    [Parameter(Position=0,Mandatory=$false,ValueFromRemainingArguments=$true)]
-    [string[]]$BuildArguments
+param(
+    [ValidateSet('Debug', 'Release')]
+    [string]$Configuration = 'Release',
+
+    # Skip running the tests.
+    [switch]$SkipTests,
+
+    # Folder the .nupkg is written to. Default: the output folder next to this script.
+    [string]$Output,
+
+    # Keep the cached copy of this package version in the NuGet global packages folder.
+    [switch]$KeepNuGetCache
 )
 
-Write-Output "PowerShell $($PSVersionTable.PSEdition) version $($PSVersionTable.PSVersion)"
-
-Set-StrictMode -Version 2.0; $ErrorActionPreference = "Stop"; $ConfirmPreference = "None"; trap { Write-Error $_ -ErrorAction Continue; exit 1 }
-$PSScriptRoot = Split-Path $MyInvocation.MyCommand.Path -Parent
-
-###########################################################################
-# CONFIGURATION
-###########################################################################
-
-$BuildProjectFile = "$PSScriptRoot\build\build.csproj"
-$TempDirectory = "$PSScriptRoot\\.nuke\temp"
-
-$DotNetGlobalFile = "$PSScriptRoot\\global.json"
-$DotNetInstallUrl = "https://dot.net/v1/dotnet-install.ps1"
-$DotNetChannel = "STS"
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
 
 $env:DOTNET_CLI_TELEMETRY_OPTOUT = 1
 $env:DOTNET_NOLOGO = 1
 
-###########################################################################
-# EXECUTION
-###########################################################################
-
-function ExecSafe([scriptblock] $cmd) {
-    & $cmd
-    if ($LASTEXITCODE) { exit $LASTEXITCODE }
+if ([string]::IsNullOrEmpty($Output)) {
+    $Output = Join-Path $PSScriptRoot 'output'
 }
 
-# If dotnet CLI is installed globally and it matches requested version, use for execution
-if ($null -ne (Get-Command "dotnet" -ErrorAction SilentlyContinue) -and `
-     $(dotnet --version) -and $LASTEXITCODE -eq 0) {
-    $env:DOTNET_EXE = (Get-Command "dotnet").Path
+$solution = Join-Path $PSScriptRoot 'Source/Bars.Mvvm.FluentApi.sln'
+$project = Join-Path $PSScriptRoot 'Source/FluentApi.Generator/FluentApi.Generator.csproj'
+$packageId = 'Bars.Mvvm.FluentApi.Generator'
+
+function Invoke-DotNet {
+    param([Parameter(ValueFromRemainingArguments = $true)][string[]]$Arguments)
+
+    Write-Host "> dotnet $($Arguments -join ' ')" -ForegroundColor Cyan
+    & dotnet @Arguments
+    if ($LASTEXITCODE -ne 0) {
+        throw "dotnet $($Arguments[0]) failed with exit code $LASTEXITCODE"
+    }
+}
+
+if (Test-Path $Output) {
+    Get-ChildItem $Output -Include '*.nupkg', '*.snupkg' -Recurse | Remove-Item -Force
 }
 else {
-    # Download install script
-    $DotNetInstallFile = "$TempDirectory\dotnet-install.ps1"
-    New-Item -ItemType Directory -Path $TempDirectory -Force | Out-Null
-    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-    (New-Object System.Net.WebClient).DownloadFile($DotNetInstallUrl, $DotNetInstallFile)
-
-    # If global.json exists, load expected version
-    if (Test-Path $DotNetGlobalFile) {
-        $DotNetGlobal = $(Get-Content $DotNetGlobalFile | Out-String | ConvertFrom-Json)
-        if ($DotNetGlobal.PSObject.Properties["sdk"] -and $DotNetGlobal.sdk.PSObject.Properties["version"]) {
-            $DotNetVersion = $DotNetGlobal.sdk.version
-        }
-    }
-
-    # Install by channel or version
-    $DotNetDirectory = "$TempDirectory\dotnet-win"
-    if (!(Test-Path variable:DotNetVersion)) {
-        ExecSafe { & powershell $DotNetInstallFile -InstallDir $DotNetDirectory -Channel $DotNetChannel -NoPath }
-    } else {
-        ExecSafe { & powershell $DotNetInstallFile -InstallDir $DotNetDirectory -Version $DotNetVersion -NoPath }
-    }
-    $env:DOTNET_EXE = "$DotNetDirectory\dotnet.exe"
-    $env:PATH = "$DotNetDirectory;$env:PATH"
+    New-Item -ItemType Directory -Path $Output | Out-Null
 }
 
-Write-Output "Microsoft (R) .NET SDK version $(& $env:DOTNET_EXE --version)"
+Invoke-DotNet restore $solution
+Invoke-DotNet build $solution --configuration $Configuration --no-restore
 
-if (Test-Path env:NUKE_ENTERPRISE_TOKEN) {
-    & $env:DOTNET_EXE nuget remove source "nuke-enterprise" > $null
-    & $env:DOTNET_EXE nuget add source "https://f.feedz.io/nuke/enterprise/nuget" --name "nuke-enterprise" --username "PAT" --password $env:NUKE_ENTERPRISE_TOKEN > $null
+if (-not $SkipTests) {
+    Invoke-DotNet test $solution --configuration $Configuration --no-build
 }
 
-ExecSafe { & $env:DOTNET_EXE build $BuildProjectFile /nodeReuse:false /p:UseSharedCompilation=false -nologo -clp:NoSummary --verbosity quiet }
-ExecSafe { & $env:DOTNET_EXE run --project $BuildProjectFile --no-build -- $BuildArguments }
+Invoke-DotNet pack $project --configuration $Configuration --no-build --output $Output
+
+$package = Get-ChildItem $Output -Filter "$packageId.*.nupkg" | Select-Object -First 1
+if ($null -eq $package) {
+    throw "No $packageId package was found in $Output"
+}
+$version = $package.Name.Substring($packageId.Length + 1, $package.Name.Length - $packageId.Length - 1 - '.nupkg'.Length)
+
+if (-not $KeepNuGetCache) {
+    $globalPackages = $env:NUGET_PACKAGES
+    if ([string]::IsNullOrEmpty($globalPackages)) {
+        $globalPackages = Join-Path ([Environment]::GetFolderPath('UserProfile')) '.nuget/packages'
+    }
+    $cached = Join-Path $globalPackages "$($packageId.ToLowerInvariant())/$($version.ToLowerInvariant())"
+    if (Test-Path $cached) {
+        Remove-Item $cached -Recurse -Force
+        Write-Host "Removed cached copy $cached"
+    }
+}
+
+Write-Host ''
+Write-Host "Packed $packageId $version" -ForegroundColor Green
+Write-Host "  $($package.FullName)"
+Write-Host "To use it from another project, add the folder as a package source once:"
+Write-Host "  dotnet nuget add source `"$Output`" --name FluentApiLocal"

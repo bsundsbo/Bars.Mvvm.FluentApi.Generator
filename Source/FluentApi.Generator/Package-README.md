@@ -17,6 +17,14 @@ new BarToggleButtonViewModel(key)
 ```
 Release Notes:
 
+* 0.4.0
+  * Added nullability annotation support as of Actipro 26.1.
+  * Got rid of Scriban dependency
+  * Removed the partial, untested Avalonia support. Only Actipro WPF Bars MVVM is supported.
+  * Collection methods use proper singular names, such as `WithCategory` for `Categories` (previously `WithCategorie`).
+  * Fixed generated code that did not compile for properties named after C# keywords or `Target`, collections named `Item`, collections whose singular name matches another property, command parameters that don't accept null, properties with protected or init setters, indexers and nested view models.
+  * Methods for obsolete properties keep their documentation, and generated extension classes are documented.
+
 * 0.3.2
   * Added extension methods for `RibbonViewModel.WithFirstTabSelected` and `RibbonViewModel.WithLastTabSelected`.
 

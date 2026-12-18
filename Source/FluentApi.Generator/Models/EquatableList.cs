@@ -38,16 +38,16 @@ public sealed class EquatableList<T> : List<T>, IEquatable<EquatableList<T>>
 
     public override int GetHashCode()
     {
-        return this.Select(item => item?.GetHashCode() ?? 0).Aggregate((x, y) => x ^ y);
+        return this.Aggregate(17, (hash, item) => unchecked((hash * 31) + (item?.GetHashCode() ?? 0)));
     }
 
-    public static bool operator ==(EquatableList<T> list1, EquatableList<T> list2)
+    public static bool operator ==(EquatableList<T>? list1, EquatableList<T>? list2)
     {
         return ReferenceEquals(list1, list2)
                || list1 is not null && list2 is not null && list1.Equals(list2);
     }
 
-    public static bool operator !=(EquatableList<T> list1, EquatableList<T> list2)
+    public static bool operator !=(EquatableList<T>? list1, EquatableList<T>? list2)
     {
         return !(list1 == list2);
     }

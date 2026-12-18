@@ -1,4 +1,5 @@
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using System.Linq;
 
 namespace Bars.Mvvm.FluentApi.Generator.Extensions.Models;
@@ -12,7 +13,7 @@ internal record PropertyTemplateModel : IExtensionPropertyTemplateModel
     {
         PropertyName = propertySymbol.Name;
         PropertyType = propertySymbol.Type.ToString();
-        ParameterName = char.ToLowerInvariant(this.PropertyName[0]) + this.PropertyName.Substring(1);
+        ParameterName = ToParameterName(PropertyName);
         ClassName = classSymbol.Name;
         NamespaceName = classSymbol.ContainingNamespace.ToDisplayString();
         var obsoleteAttribute = propertySymbol.GetAttributes()
@@ -47,6 +48,43 @@ internal record PropertyTemplateModel : IExtensionPropertyTemplateModel
     /// Name of the property generating extension method for.
     /// </summary>
     public string PropertyName { get; }
+
+    /// <inheritdoc />
+    public virtual string Render() => $$"""
+            /// <inheritdoc cref="{{ClassName}}.{{PropertyName}}"/>
+            /// <param name="target">The instance to manipulate</param>
+            /// <param name="{{ParameterName.TrimStart('@')}}">The value to assign to the property.</param>
+            /// <returns>The incoming <paramref name="target" /> to chain calls.</returns>
+            public static {{ClassName}} With{{PropertyName}}(this {{ClassName}} target, {{PropertyType}} {{ParameterName}})
+            {
+                target.{{PropertyName}} = {{ParameterName}};
+                return target;
+            }
+        """;
+
+    /// <summary>
+    /// Name of the extension method receiver in every template, which a parameter name must not repeat.
+    /// </summary>
+    private const string _targetParameterName = "target";
+
+    /// <summary>
+    /// Get <paramref name="name"/> in camel case as a valid parameter name, escaping C# keywords such as <c>class</c>,
+    /// and renaming names used by the templates themselves, such as <c>target</c>.
+    /// </summary>
+    /// <param name="name">The name to convert, typically a property name.</param>
+    /// <returns>The parameter name.</returns>
+    internal static string ToParameterName(string name)
+    {
+        var parameterName = char.ToLowerInvariant(name[0]) + name.Substring(1);
+        if (parameterName == _targetParameterName)
+        {
+            return parameterName + "Value";
+        }
+
+        return SyntaxFacts.GetKeywordKind(parameterName) == SyntaxKind.None
+            ? parameterName
+            : "@" + parameterName;
+    }
 
     public override string ToString()
     {

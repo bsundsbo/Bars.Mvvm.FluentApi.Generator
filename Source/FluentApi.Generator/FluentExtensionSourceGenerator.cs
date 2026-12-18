@@ -4,28 +4,56 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 
 namespace Bars.Mvvm.FluentApi.Generator;
 
 /// <summary>
-/// Code generator for generating Fluent API extensions for Actipro MVVM classes. These extensions provide easy chaining to set properties,
+/// Code generator for generating Fluent API extensions for Actipro WPF Bars MVVM classes. These extensions provide easy chaining to set properties,
 /// but will be extended to support more complex scenarios for convenience methods and reduce other boilerplate code in MVVM applications.
-/// The generator will support both WPF and Avalonia platforms, generating appropriate code based on the type of classes found in the referenced assemblies.
 /// </summary>
 [Generator(LanguageNames.CSharp)]
 public class FluentExtensionSourceGenerator : IIncrementalGenerator
 {
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
-        var externalTypeProvider = context.GetActiproAssemblyReferences()
+        var references = context.GetMetadataReferencesProvider();
+
+        // Each reference is filtered on its own, so the filters only run for references that changed
+        var actiproReferences = references
+            .Where(static reference => reference.IsActiproAssembly())
             .Collect()
+            .WithTrackingName("ActiproReferences");
+
+        // The Actipro assembly depends on other assemblies, so the types it uses (System.Nullable<T>, WPF types,
+        // base classes, etc.) can only be resolved together with them. Only assembly files are kept, as project
+        // references can't be dependencies of the Actipro assembly, and change whenever a referenced project is edited.
+        var assemblyReferences = references
+            .Where(static reference => reference is PortableExecutableReference)
+            .Collect()
+            .WithTrackingName("AssemblyReferences");
+
+        var externalTypeProvider = actiproReferences
+            .Combine(assemblyReferences)
             .WithTrackingName("ExternalTypeProvider");
-        context.RegisterSourceOutput(externalTypeProvider, GenerateFromReferences);
+        context.RegisterSourceOutput(externalTypeProvider, static (ctx, input) => GenerateFromReferences(ctx, input.Left, input.Right));
     }
 
-    private static void GenerateFromReferences(SourceProductionContext ctx, ImmutableArray<MetadataReference> references)
+    private static void GenerateFromReferences(SourceProductionContext ctx,
+        ImmutableArray<MetadataReference> actiproReferences,
+        ImmutableArray<MetadataReference> assemblyReferences)
     {
-        foreach (var reference in references)
+        if (actiproReferences.IsEmpty)
+        {
+            return;
+        }
+
+        var compilation = CSharpCompilation.Create(
+            assemblyName: "TempAssembly",
+            syntaxTrees: [],
+            references: assemblyReferences);
+
+        foreach (var reference in actiproReferences)
         {
             if (ctx.CancellationToken.IsCancellationRequested)
             {
@@ -35,16 +63,15 @@ public class FluentExtensionSourceGenerator : IIncrementalGenerator
             try
             {
 
-                var types = reference.GetAllTypesFromReference()
+                var types = reference.GetAllTypesFromReference(compilation)
                     .OfType<INamedTypeSymbol>()
                     .Where(cls => cls != null
+                                  && cls.ContainingType is null
                                   && cls.IsPublicNonAbstractNonGeneric()
                                   && cls.IsMvvmNamespace()
                                   && cls.DerivesFromObservableObjectBase())
                     .ToList();
-                var generatedFor = types.FirstOrDefault(m => m.ContainingNamespace.ToDisplayString() == ActiproTypeExtensions.AvaloniaNamespace) != null
-                    ? TargetLibrary.Avalonia : TargetLibrary.Wpf;
-                GenerateForClasses(ctx, types, generatedFor);
+                GenerateForClasses(ctx, types);
             }
             catch (Exception e)
             {
@@ -63,14 +90,14 @@ public class FluentExtensionSourceGenerator : IIncrementalGenerator
         }
     }
 
-    private static void GenerateForClasses(SourceProductionContext context, IList<INamedTypeSymbol> classes, TargetLibrary generatedFor)
+    private static void GenerateForClasses(SourceProductionContext context, IList<INamedTypeSymbol> classes)
     {
         if(classes.Count == 0)
         {
             return;
         }
 
-        var parser = new FluentExtensionPropertyParser(generatedFor);
+        var parser = new FluentExtensionPropertyParser();
         var generator = new FluentExtensionCodeGenerator(parser);
         foreach (var classSymbol in classes)
         {
@@ -103,10 +130,4 @@ public class FluentExtensionSourceGenerator : IIncrementalGenerator
             }
         }
     }
-}
-
-public enum TargetLibrary
-{
-    Avalonia,
-    Wpf
 }

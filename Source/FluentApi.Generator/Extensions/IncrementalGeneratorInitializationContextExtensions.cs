@@ -16,7 +16,7 @@ public static class IncrementalGeneratorInitializationContextExtensions
     /// <param name="context"></param>
     /// <returns></returns>
     /// <exception cref="ArgumentException"></exception>
-    private static IncrementalValuesProvider<MetadataReference> GetMetadataReferencesProvider(this IncrementalGeneratorInitializationContext context)
+    public static IncrementalValuesProvider<MetadataReference> GetMetadataReferencesProvider(this IncrementalGeneratorInitializationContext context)
     {
         var metadataProviderProperty = context.GetType().GetProperty(nameof(context.MetadataReferencesProvider))
                                        ?? throw new ArgumentException($"The property '{nameof(context.MetadataReferencesProvider)}' not found");
@@ -35,16 +35,5 @@ public static class IncrementalGeneratorInitializationContextExtensions
 
         throw new ArgumentException(
             $"The '{nameof(context.MetadataReferencesProvider)}' is neither an 'IncrementalValuesProvider<{nameof(MetadataReference)}>' nor an 'IncrementalValueProvider<{nameof(MetadataReference)}>.'");
-    }
-
-    /// <summary>
-    /// Gets all metadata references that are Actipro assemblies.
-    /// </summary>
-    public static IncrementalValuesProvider<MetadataReference> GetActiproAssemblyReferences(this IncrementalGeneratorInitializationContext context)
-    {
-        return context
-            .GetMetadataReferencesProvider()
-            .Where(static reference => reference.IsActiproAssembly())
-            .WithTrackingName("ActiproAssemblyFilter");
     }
 }
